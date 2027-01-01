@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "canvas": {"width": 1080, "height": 1920, "fps": 24},
+  "subtitles": {"burn": true},
+  "shots": [
+    {"take_id": "speaker_a_01", "visual": "visuals/shot-a.png", "motion": "push"},
+    {"take_id": "speaker_b_01", "visual": "visuals/shot-b.mp4", "fit": "pad", "video_start": 0}
+  ]
+}
