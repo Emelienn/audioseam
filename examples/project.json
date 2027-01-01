@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "Example two-speaker dialogue",
+  "settings": {
+    "sample_rate": 48000,
+    "target_rms_dbfs": -20,
+    "gap_ms": 160
+  },
+  "takes": [
+    {
+      "id": "speaker_a_01",
+      "speaker": "A",
+      "file": "takes/line-a.wav",
+      "trim_silence": true,
+      "keep_edge_ms": 80,
+      "pause_after_ms": 220,
+      "cues": [{"start_ms": 200, "end_ms": 1350, "text": "First line."}]
+    },
+    {
+      "id": "speaker_b_01",
+      "speaker": "B",
+      "file": "takes/line-b.wav",
+      "text": "Second line."
+    }
+  ]
+}
