@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "title": "Review alternative recordings",
+  "settings": {"sample_rate": 48000, "gap_ms": 180},
+  "slots": [
+    {
+      "id": "opening",
+      "label": "Choose the first line",
+      "candidates": [
+        {"id": "opening-a", "file": "takes/opening-a.wav", "text": "Good morning.", "trim_silence": true},
+        {"id": "opening-b", "file": "takes/opening-b.wav", "text": "Good morning.", "trim_silence": true}
+      ]
+    },
+    {
+      "id": "reply",
+      "candidates": [
+        {"id": "reply-a", "file": "takes/reply-a.wav", "text": "Are you ready?"}
+      ]
+    }
+  ]
+}

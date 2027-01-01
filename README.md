@@ -22,7 +22,9 @@ Voiceover workflows often end up with dozens of takes in mixed formats and wildl
 - FFmpeg EBU R128 integrated loudness, true-peak and loudness-range measurements for the reference and output (measured only).
 - SRT and WebVTT from supplied source-relative cue times or full-take text; no fabricated word timestamps.
 - Paired WAVs of exactly equal duration; compare the aligned unprocessed edit with the level-matched master.
-- Offline responsive HTML review: audio players, per-take waveform comparisons, seek-to-take buttons, flags and a subtitle timing table.
+- Offline responsive HTML review: aligned A/B transport, keyboard-operable timeline slider, per-take waveform comparison, seek-to-take/cue buttons, and flags.
+- Alternative-take audition: compare processed/reference previews for every candidate, choose one per slot with native radio controls, then validate the selected project against draft/source hashes.
+- FrameRelay handoff: generate a local visual project with frame-rounded shot cuts and uninterrupted preprocessed PCM, plus original subtitles.
 - JSON QC + CSV edit timeline; input/source hashes, output SHA-256, source stream metadata.
 - Local-only paths within a project, strict validation, non-overwriting staged output. No Python dependencies beyond the standard library.
 
@@ -33,10 +35,10 @@ Requirements: Python 3.10+ and FFmpeg with ffprobe and the loudnorm filter on PA
 ```sh
 python -m pip install .
 audioseam doctor
-audioseam demo demo-work
+audioseam demo demo-work --workflow
 ```
 
-Open **demo-work/output/review.html** in a browser. The demo creates three synthetic tones with deliberately mismatched levels and clipping, then processes them locally. They are test signals, **not speech**.
+Open **demo-work/output/review.html** in a browser. The demo creates three synthetic tones with deliberately mismatched levels and clipping, then processes them locally. They are test signals, **not speech**. The optional `--workflow` also creates `alternatives/review.html`, a sample choice file, synthetic visual test images and `relay/project.json`. The basic demo still works without the option.
 
 For a real job, place your media under a project folder; create a manifest there:
 
@@ -92,6 +94,72 @@ A fresh output directory is required. The source takes are not rewritten.
 | `qc.json` | Machine-readable inputs, digests, per-take QC, source/edited boundaries, cues and master measurements |
 | `receipt.json` | SHA-256/size of each output; `verify` detects accidental changes (not a signature) |
 | `review.html` | Offline browser report; keep beside WAVs and other outputs |
+
+## Workflow 1: choose alternative takes
+
+Create an audition draft next to the source files, using the same settings and take fields as a normal edit list. The [audition schema](audition.schema.json) and [example](examples/audition.json) show the structure. Each slot is a dialogue position; candidate IDs must be unique across the full draft.
+
+```json
+{
+  "version": 1,
+  "slots": [
+    {"id": "greeting", "label": "Choose a greeting", "candidates": [
+      {"id": "greeting-a", "file": "takes/a.wav", "text": "Good morning."},
+      {"id": "greeting-b", "file": "takes/b.wav", "text": "Good morning."}
+    ]},
+    {"id": "reply", "candidates": [
+      {"id": "reply-a", "file": "takes/c.wav", "text": "Hello."}
+    ]}
+  ]
+}
+```
+
+```sh
+audioseam audition episode/audition.json episode/alternatives
+```
+
+Open `episode/alternatives/review.html`. Compare each source cut without gain and with the planned gain/fade, inspect warnings, and manually select one candidate in every slot. No candidate is preselected or judged by a score. Download `selection.json`, then use its actual saved file location:
+
+```sh
+audioseam select episode/audition.json selection.json episode/selected.json
+audioseam build episode/selected.json episode/output
+```
+
+The selection references the exact draft via SHA-256 and includes the chosen media digests, so edits or changed source files require a new audition. Output must be a fresh JSON file beside the draft so relative paths remain valid. Candidate previews exclude inter-take pauses; these are applied to the selected project in its new sequence. Comparison is a technical and listening aid, not speech assessment. The browser does not upload data; it downloads a local JSON file. The draft supports up to 250 slots, 20 candidates per slot, 500 total candidates and 30 minutes of candidate previews.
+
+The optional workflow demo includes a deterministic **example** choice document, not a recommendation. Test selection without a browser:
+
+```sh
+audioseam select demo-work/audition.json demo-work/selection.example.json demo-work/selected.json
+audioseam build demo-work/selected.json demo-work/selected-output
+```
+
+## Workflow 2: send audio to FrameRelay
+
+For one visual per retained take, build your AudioSeam project at 48 kHz, then prepare a [visual mapping](visuals.schema.json) ([example](examples/visuals.json)). The `take_id` must match each selected project's take ID exactly once. Visual paths are relative to the mapping file, within its local directory.
+
+```json
+{
+  "version": 1,
+  "canvas": {"width": 1080, "height": 1920, "fps": 24},
+  "subtitles": {"burn": true},
+  "shots": [
+    {"take_id": "line_01", "visual": "visuals/first.png", "motion": "push"},
+    {"take_id": "line_02", "visual": "visuals/second.mp4", "fit": "pad"}
+  ]
+}
+```
+
+```sh
+audioseam handoff episode/output episode/visuals.json episode/relay
+cd episode/relay
+framerelay plan project.json
+framerelay build project.json --out rendered
+```
+
+FrameRelay is installed separately from [its repository](https://github.com/Emelienn/framerelay); AudioSeam itself neither installs it nor renders video. Export produces a self-contained `project.json`, copied `media/` (repeated paths copied once), frame-length `voice/shot-NNNN.wav`, source `dialogue.srt`, and `handoff.json` with exact cut offsets, frame counts and padding. It verifies the original AudioSeam receipt and contiguous QC timeline before exporting. Normalization and original visual-source audio are disabled in the FrameRelay manifest to avoid deliberately re-leveling or mixing the preprocessed dialogue.
+
+**Timing contract:** the intermediate cut positions are rounded to the closest frame using cumulative sample positions, not individual clip lengths. At 48 kHz, every supported frame rate (24/25/30/50/60) divides the sample rate exactly. The original PCM is split at these boundaries and only the end is zero-padded by less than one frame. Thus concatenating the exported mono WAVs recovers the master byte-for-byte, plus final zeros. A visual transition can move up to half a frame relative to the corresponding take start; subtitle timestamps remain untouched. FrameRelay's downstream mono/stereo conversion/AAC encode can change levels or bytes, which is not the PCM handoff guarantee. Two cuts collapsing to one frame are rejected; adjust the take timing or FPS. FrameRelay still owns visual rendering, subtitle presentation and final A/V QC. For independently edited visual shots, use the normal exported master and SRT directly in your video workflow instead.
 
 ## Manifest reference
 

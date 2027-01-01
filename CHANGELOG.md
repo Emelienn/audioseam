@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Take audition: grouped alternatives, paired local audio previews, manual selection, stale draft/media hash checks and ordinary project export.
+- Aligned reference/processed playback transport and seekable subtitle cues in the main review.
+- FrameRelay handoff: verified 48 kHz master, one visual/take, frame-aligned contiguous PCM chunks, unchanged SRT, exact cut and padding receipt.
+- Extended synthetic workflow demo; schemas, examples and regression/integration tests.
+
 ## 0.1.0
 
 - Strict versioned dialogue manifest, local-source validation and cue protection.

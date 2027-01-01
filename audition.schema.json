@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AudioSeam audition draft v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "slots"],
+  "properties": {
+    "version": {"const": 1},
+    "title": {"type": "string", "minLength": 1, "maxLength": 300},
+    "settings": {"$ref": "manifest.schema.json#/properties/settings"},
+    "slots": {
+      "type": "array", "minItems": 1, "maxItems": 250,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "candidates"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$", "maxLength": 64},
+          "label": {"type": "string", "minLength": 1, "maxLength": 300},
+          "candidates": {
+            "type": "array", "minItems": 1, "maxItems": 20,
+            "items": {"$ref": "manifest.schema.json#/properties/takes/items"}
+          }
+        }
+      }
+    }
+  }
+}

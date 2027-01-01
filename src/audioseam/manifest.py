@@ -120,18 +120,27 @@ def unique_pairs(items):
     return result
 
 
-def load_project(path):
+def read_json(path, limit=5_000_000):
     path = Path(path).resolve()
     try:
-        if path.stat().st_size > 5_000_000:
-            raise SeamError("manifest exceeds 5 MB")
+        if path.stat().st_size > limit:
+            raise SeamError(f"JSON file exceeds {limit} bytes")
         raw = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_pairs)
-    except (OSError, UnicodeError, json.JSONDecodeError) as e:
+    except (OSError, UnicodeError, ValueError, RecursionError) as e:
         raise SeamError(f"cannot read manifest: {e}") from None
+    return raw
+
+
+def load_project(path):
+    path = Path(path).resolve()
+    return parse_project(read_json(path),path.parent)
+
+
+def parse_project(raw, root):
+    root = Path(root).resolve()
     require_dict(raw, "project", ("version", "title", "settings", "takes"))
     if type(raw.get("version")) is not int or raw["version"] != 1:
         raise SeamError("project.version must be 1")
-    root = path.parent
     title = string(raw, "title", 300, "Dialogue assembly")
     s = require_dict(raw.get("settings", {}), "settings", Settings.__annotations__)
     defaults = Settings()
