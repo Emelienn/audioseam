@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+demo-work/
+fresh-demo/
+*.wav
+*.pcm
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.mp4
+*.mov
