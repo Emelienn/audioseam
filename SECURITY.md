@@ -21,3 +21,9 @@ credentials, account setup, package downloads at runtime or network calls.
 
 Report reproducible issues without including private speech or source media.
 The synthetic demo is sufficient for most timing and gain issues.
+
+The audition report includes candidate transcripts, local sample previews and
+selected-media SHA-256 values; keep the directory and downloaded selection private
+when working with client material. Selection hashes detect stale inputs, not authenticity.
+Handoff copies only explicitly listed visuals within the mapping's directory and
+verifies the existing output receipt. The files are not posted or uploaded.
